@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOperator() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'operator';
+    }
+
+    // User profiles: owners can read/write their own doc; operators can read all
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isOperator());
+      allow create: if isSignedIn() && request.auth.uid == uid;
+      allow update: if isSignedIn() && (request.auth.uid == uid || isOperator());
+    }
+
+    // Investor accreditation profiles
+    match /investors/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isOperator());
+      allow write: if isSignedIn() && (request.auth.uid == uid || isOperator());
+    }
+
+    // Public/member directory
+    match /members/{id} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (request.auth.uid == id || isOperator());
+    }
+
+    // Community posts & announcements
+    match /posts/{postId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn();
+      allow delete: if isOperator();
+    }
+
+    // Startup deals & SPV commitments
+    match /startups/{startupId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn();
+      allow delete: if isOperator();
+    }
+  }
+}
