@@ -12,7 +12,9 @@ final app = AppState();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    if (DefaultFirebaseOptions.isConfigured) {
+      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    }
   } catch (e) {
     debugPrint('Firebase init skipped/failed: $e');
   }
