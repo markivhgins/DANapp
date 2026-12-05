@@ -367,7 +367,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   return;
                                 }
                                 final res = await FirebaseService.sendPasswordReset(mail);
-                                if (!mounted) return;
+                                if (!context.mounted) return;
                                 if (res['success'] == true) {
                                   danToast(context, 'Password reset email sent to $mail.');
                                 } else {
