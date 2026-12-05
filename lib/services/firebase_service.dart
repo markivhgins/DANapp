@@ -91,6 +91,83 @@ class FirebaseService {
     }
   }
 
+  /// Sign in or Sign up with Google OAuth via Firebase Auth.
+  static Future<Map<String, dynamic>> signInWithGoogle({required String defaultRole}) async {
+    if (!isReady) {
+      return {'success': false, 'error': 'Firebase not initialized'};
+    }
+    try {
+      final provider = GoogleAuthProvider();
+      final cred = kIsWeb
+          ? await _auth.signInWithPopup(provider)
+          : await _auth.signInWithProvider(provider);
+      final user = cred.user;
+      if (user == null) {
+        return {'success': false, 'error': 'Google sign-in cancelled.'};
+      }
+      final docRef = _db.collection('users').doc(user.uid);
+      final snap = await docRef.get();
+      if (!snap.exists) {
+        final fullName = (user.displayName ?? '').trim().isNotEmpty
+            ? user.displayName!.trim()
+            : (user.email ?? 'Member').split('@').first;
+        final profile = <String, dynamic>{
+          'uid': user.uid,
+          'fullName': fullName,
+          'email': (user.email ?? '').toLowerCase(),
+          'phone': user.phoneNumber ?? '',
+          'role': defaultRole.trim().toLowerCase(),
+          'isVerifiedInvestor': false,
+          'onboarded': false,
+          'activePlan': '',
+          'membershipId': '',
+          'receiptNo': '',
+          'paymentId': '',
+          'createdAt': FieldValue.serverTimestamp(),
+        };
+        await docRef.set(profile, SetOptions(merge: true));
+        await _db.collection('members').doc(user.uid).set({
+          'id': user.uid,
+          'name': fullName,
+          'roleType': defaultRole.trim().toLowerCase() == 'founder' ? 'Founder' : 'Investor',
+          'tagline': defaultRole.trim().toLowerCase() == 'founder'
+              ? 'Founder · DAN Network'
+              : 'Investor · DAN Syndicate',
+          'ticketSize': '₹25L - ₹50L',
+          'kycStatus': 'Pending Verification',
+          'planTier': 'Standard',
+          'sectors': <String>[],
+          'dealsCount': 0,
+          'isLead': false,
+        }, SetOptions(merge: true));
+        return {'success': true, 'uid': user.uid, 'isNew': true, 'user': profile};
+      }
+      final data = snap.data() ?? <String, dynamic>{};
+      return {
+        'success': true,
+        'uid': user.uid,
+        'isNew': false,
+        'user': {
+          'uid': user.uid,
+          'fullName': data['fullName'] ?? user.displayName ?? 'Member',
+          'email': data['email'] ?? user.email ?? '',
+          'phone': data['phone'] ?? user.phoneNumber ?? '',
+          'role': data['role'] ?? defaultRole,
+          'isVerifiedInvestor': data['isVerifiedInvestor'] == true,
+          'onboarded': data['onboarded'] ?? true,
+          'activePlan': data['activePlan'] ?? '',
+          'membershipId': data['membershipId'] ?? '',
+          'receiptNo': data['receiptNo'] ?? '',
+          'paymentId': data['paymentId'] ?? '',
+        },
+      };
+    } on FirebaseAuthException catch (e) {
+      return {'success': false, 'error': _friendlyAuthError(e)};
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
   /// Sign in an existing user via Firebase Auth and fetch their Firestore `users/{uid}` doc.
   static Future<Map<String, dynamic>> signInWithEmail({
     required String email,

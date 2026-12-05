@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'main.dart';
 import 'services/backend_service.dart';
 import 'services/firebase_service.dart';
@@ -19,6 +21,9 @@ class _AuthScreenState extends State<AuthScreen> {
   bool otpSent = false;
   bool loading = false;
   bool obscurePass = true;
+  int _otpCooldown = 0;
+  int _otpAttempts = 0;
+  Timer? _cooldownTimer;
   final name = TextEditingController();
   final email = TextEditingController();
   final pass = TextEditingController();
@@ -48,6 +53,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     name.dispose();
     email.dispose();
     pass.dispose();
@@ -108,6 +114,12 @@ class _AuthScreenState extends State<AuthScreen> {
       if (name.text.trim().isEmpty) {
         setState(() => loading = false);
         danToast(context, 'Please enter your full name.', isSuccess: false);
+        return;
+      }
+      final digitsPhone = phone.text.trim();
+      if (digitsPhone.isNotEmpty && digitsPhone.length != 10) {
+        setState(() => loading = false);
+        danToast(context, 'Please enter a valid 10-digit phone number.', isSuccess: false);
         return;
       }
       final res = FirebaseService.isReady
@@ -191,23 +203,91 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  void _startOtpCooldown() {
+    _cooldownTimer?.cancel();
+    setState(() => _otpCooldown = 60);
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_otpCooldown <= 1) {
+        t.cancel();
+        setState(() => _otpCooldown = 0);
+      } else {
+        setState(() => _otpCooldown--);
+      }
+    });
+  }
+
   Future<void> _sendGoogleOtp() async {
     final mail = email.text.trim().toLowerCase();
     if (mail.isEmpty || !RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(mail)) {
       danToast(context, 'Please enter a valid email address for Google OTP.', isSuccess: false);
       return;
     }
+    if (_otpCooldown > 0) {
+      danToast(context, 'Please wait ${_otpCooldown}s before requesting another OTP.', isSuccess: false);
+      return;
+    }
+    if (_otpAttempts >= 5) {
+      danToast(context, 'Maximum OTP requests reached for this session. Try again later.', isSuccess: false);
+      return;
+    }
     setState(() => loading = true);
     final res = await BackendService.sendOtp(email: mail, fullName: _resolveName(mail));
     if (!mounted) return;
+    final actuallySent = res['success'] == true && res['otpSent'] == true;
     setState(() {
       loading = false;
-      if (res['success'] == true) otpSent = true;
+      if (actuallySent) {
+        otpSent = true;
+        _otpAttempts++;
+      }
     });
-    if (res['success'] == true) {
+    if (actuallySent) {
+      _startOtpCooldown();
       danToast(context, 'Google OTP sent to $mail.');
+    } else if (res['success'] == true) {
+      danToast(
+        context,
+        'OTP service is not yet deployed on Apps Script. Please re-deploy Code.gs or use Google / Password sign-in.',
+        isSuccess: false,
+      );
     } else {
       danToast(context, res['error']?.toString() ?? 'Failed to send OTP.', isSuccess: false);
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    setState(() => loading = true);
+    final res = await FirebaseService.signInWithGoogle(defaultRole: role.name);
+    if (!mounted) return;
+    setState(() => loading = false);
+    if (res['success'] != true) {
+      danToast(context, res['error']?.toString() ?? 'Google sign-in failed.', isSuccess: false);
+      return;
+    }
+    final userMap = res['user'] as Map? ?? {};
+    final serverRoleStr = (userMap['role'] ?? role.name).toString().toLowerCase();
+    final resolvedRole = serverRoleStr == 'operator'
+        ? Role.operator
+        : (serverRoleStr == 'founder' ? Role.founder : Role.investor);
+    app.signIn(
+      resolvedRole,
+      (userMap['fullName'] ?? 'Member').toString(),
+      signup: res['isNew'] == true,
+      id: res['uid']?.toString(),
+      email: (userMap['email'] ?? '').toString(),
+      phone: (userMap['phone'] ?? '').toString().isNotEmpty ? userMap['phone'].toString() : null,
+    );
+    if (userMap['isVerifiedInvestor'] == true) {
+      app.isVerifiedInvestor = true;
+    }
+    final activePlan = (userMap['activePlan'] ?? '').toString();
+    final memId = (userMap['membershipId'] ?? '').toString();
+    if (activePlan.isNotEmpty && memId.isNotEmpty) {
+      app.activateMembershipPlan(plan: activePlan, membershipId: memId);
     }
   }
 
@@ -306,7 +386,17 @@ class _AuthScreenState extends State<AuthScreen> {
                       Row(children: [
                         Expanded(child: TextField(controller: name, decoration: deco('Full name', Icons.person_outline))),
                         const SizedBox(width: 8),
-                        Expanded(child: TextField(controller: phone, decoration: deco('Phone (+91...)', Icons.phone_outlined), keyboardType: TextInputType.phone)),
+                        Expanded(
+                          child: TextField(
+                            controller: phone,
+                            decoration: deco('10-digit Phone', Icons.phone_outlined),
+                            keyboardType: TextInputType.phone,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(10),
+                            ],
+                          ),
+                        ),
                       ]),
                       const SizedBox(height: 10),
                     ],
@@ -335,9 +425,12 @@ class _AuthScreenState extends State<AuthScreen> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed: loading ? null : _sendGoogleOtp,
+                            onPressed: (loading || _otpCooldown > 0) ? null : _sendGoogleOtp,
                             style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 28)),
-                            child: const Text('Resend OTP', style: TextStyle(color: gold, fontSize: 12)),
+                            child: Text(
+                              _otpCooldown > 0 ? 'Resend in ${_otpCooldown}s' : 'Resend OTP',
+                              style: TextStyle(color: _otpCooldown > 0 ? muted : gold, fontSize: 12),
+                            ),
                           ),
                         ),
                       ],
@@ -380,10 +473,33 @@ class _AuthScreenState extends State<AuthScreen> {
                         )
                       else
                         const SizedBox(height: 14),
-                      GoldButton(
-                        loading ? 'Please wait...' : (signup ? 'Create account' : 'Sign in'),
-                        onTap: loading ? null : _submitPasswordAuth,
-                      ),
+                      Row(children: [
+                        Expanded(
+                          flex: 3,
+                          child: GoldButton(
+                            loading ? 'Please wait...' : (signup ? 'Create account' : 'Sign in'),
+                            onTap: loading ? null : _submitPasswordAuth,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 2,
+                          child: SizedBox(
+                            height: 52,
+                            child: OutlinedButton.icon(
+                              onPressed: loading ? null : _signInWithGoogle,
+                              icon: const Icon(Icons.g_mobiledata, color: gold, size: 22),
+                              label: const Text('Google', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: line),
+                                backgroundColor: card,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ]),
                     ],
                     const SizedBox(height: 2),
                     Center(

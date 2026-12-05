@@ -854,8 +854,8 @@ class AppState extends ChangeNotifier {
           final rawNotes = profile['notes'] as List? ?? [];
           notifications = [for (final n in rawNotes) DanNotification.fromJson(n)];
         }
+        _bindFirestoreStreams();
       }
-      _bindFirestoreStreams();
       notifyListeners();
       return;
     }
@@ -947,6 +947,9 @@ class AppState extends ChangeNotifier {
     if (signup) {
       isVerifiedInvestor = false;
     }
+    if (FirebaseService.isReady && FirebaseService.currentUid != null) {
+      _bindFirestoreStreams();
+    }
     _save();
   }
 
@@ -963,6 +966,9 @@ class AppState extends ChangeNotifier {
   }
 
   void signOut() {
+    _postsSub?.cancel();
+    _startupsSub?.cancel();
+    _membersSub?.cancel();
     FirebaseService.signOut();
     role = null;
     userId = '';
