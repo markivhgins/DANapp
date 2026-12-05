@@ -1047,6 +1047,14 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  void unblockAuthor(String authorName) {
+    if (blockedAuthors.remove(authorName)) {
+      notifications.insert(0, DanNotification(text: 'Unblocked $authorName.'));
+      _syncUserLists();
+      _save();
+    }
+  }
+
   Future<Map<String, dynamic>> deleteAccount() async {
     final res = await FirebaseService.deleteCurrentUser(userId);
     if (res['success'] == true) {

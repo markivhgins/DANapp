@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'main.dart';
+import 'services/firebase_service.dart';
 import 'state.dart';
 import 'ui.dart';
 
@@ -483,7 +484,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
                         ),
                       )
                     else
-                      for (final c in p.comments)
+                      for (final c in p.comments.where((c) => !app.blockedAuthors.contains(c.author)))
                         Container(
                           margin: const EdgeInsets.only(bottom: 10),
                           padding: const EdgeInsets.all(14),
@@ -492,10 +493,34 @@ class _PostDetailPageState extends State<PostDetailPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(c.author, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: gold)),
+                                  Expanded(child: Text(c.author, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: gold))),
                                   Text(c.time, style: const TextStyle(color: muted, fontSize: 11)),
+                                  const SizedBox(width: 4),
+                                  PopupMenuButton<String>(
+                                    icon: const Icon(Icons.more_horiz, color: muted, size: 16),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(),
+                                    color: card,
+                                    onSelected: (v) {
+                                      if (v == 'report') {
+                                        FirebaseService.reportContent(
+                                          targetType: 'comment',
+                                          targetId: '${p.id}_${c.createdAt.millisecondsSinceEpoch}',
+                                          reason: 'Inappropriate comment',
+                                          reporterUid: app.userId,
+                                        );
+                                        danToast(context, 'Comment reported to DAN moderation.');
+                                      } else if (v == 'block') {
+                                        app.blockAuthor(c.author);
+                                        danToast(context, 'Blocked ${c.author}.');
+                                      }
+                                    },
+                                    itemBuilder: (_) => [
+                                      const PopupMenuItem(value: 'report', child: Text('Report Comment', style: TextStyle(color: Colors.white, fontSize: 12))),
+                                      PopupMenuItem(value: 'block', child: Text('Block ${c.author}', style: const TextStyle(color: Colors.redAccent, fontSize: 12))),
+                                    ],
+                                  ),
                                 ],
                               ),
                               const SizedBox(height: 6),

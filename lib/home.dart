@@ -623,6 +623,25 @@ class HomePage extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 10),
+            if (app.blockedAuthors.isNotEmpty) ...[
+              const Text('BLOCKED USERS (TAP TO UNBLOCK)', style: TextStyle(color: muted, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final b in app.blockedAuthors)
+                  InputChip(
+                    label: Text(b, style: const TextStyle(color: Colors.white, fontSize: 11.5)),
+                    backgroundColor: ink,
+                    side: const BorderSide(color: line),
+                    deleteIcon: const Icon(Icons.close, size: 14, color: gold),
+                    onDeleted: () {
+                      app.unblockAuthor(b);
+                      Navigator.pop(ctx);
+                      danToast(context, 'Unblocked $b.');
+                    },
+                  ),
+              ]),
+              const SizedBox(height: 10),
+            ],
             Row(children: [
               Expanded(
                 child: OutlinedButton.icon(
