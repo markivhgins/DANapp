@@ -1,4 +1,3 @@
-import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'community.dart';
 import 'home.dart';
@@ -14,15 +13,8 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
+class _ShellState extends State<Shell> {
   int i = 0;
-  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
 
   // Slot positions in the 5-column nav (index 2 is the centre FAB gap).
   static const _slots = 5;
@@ -86,41 +78,38 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
                   // glass bar
                   ClipRRect(
                     borderRadius: BorderRadius.circular(28),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                      child: Container(
-                        height: 72,
-                        decoration: BoxDecoration(
-                          color: const Color(0xCC272C36),
-                          borderRadius: BorderRadius.circular(28),
-                          border: Border.all(color: gold.withValues(alpha: .22)),
-                        ),
-                        child: LayoutBuilder(builder: (_, box) {
-                          final w = box.maxWidth / _slots;
-                          return Stack(children: [
-                            // sliding gold indicator (spring-like, like the site's nav `.ind`)
-                            AnimatedPositioned(
-                              duration: const Duration(milliseconds: 480),
-                              curve: const Cubic(.3, 1.3, .4, 1),
-                              left: i * w + w * .2,
-                              top: 0,
-                              width: w * .6,
-                              height: 3,
-                              child: Container(decoration: const BoxDecoration(gradient: goldGrad, borderRadius: BorderRadius.vertical(bottom: Radius.circular(4)))),
-                            ),
-                            Row(children: [
-                              _item(0, tab0Label, tab0Icon, tab0IconOn),
-                              _item(1, tab1Label, tab1Icon, tab1IconOn),
-                              const Expanded(child: SizedBox()),
-                              _item(3, tab3Label, tab3Icon, tab3IconOn),
-                              _item(4, tab4Label, tab4Icon, tab4IconOn),
-                            ]),
-                          ]);
-                        }),
+                    child: Container(
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: const Color(0xF2222731),
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: gold.withValues(alpha: .22)),
                       ),
+                      child: LayoutBuilder(builder: (_, box) {
+                        final w = box.maxWidth / _slots;
+                        return Stack(children: [
+                          // sliding gold indicator (spring-like, like the site's nav `.ind`)
+                          AnimatedPositioned(
+                            duration: const Duration(milliseconds: 480),
+                            curve: const Cubic(.3, 1.3, .4, 1),
+                            left: i * w + w * .2,
+                            top: 0,
+                            width: w * .6,
+                            height: 3,
+                            child: Container(decoration: const BoxDecoration(gradient: goldGrad, borderRadius: BorderRadius.vertical(bottom: Radius.circular(4)))),
+                          ),
+                          Row(children: [
+                            _item(0, tab0Label, tab0Icon, tab0IconOn),
+                            _item(1, tab1Label, tab1Icon, tab1IconOn),
+                            const Expanded(child: SizedBox()),
+                            _item(3, tab3Label, tab3Icon, tab3IconOn),
+                            _item(4, tab4Label, tab4Icon, tab4IconOn),
+                          ]),
+                        ]);
+                      }),
                     ),
                   ),
-                  // centre action with pulsing ring
+                  // centre action
                   Positioned(
                     bottom: 18,
                     child: Pressable(
@@ -137,12 +126,12 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
                             width: 84,
                             height: 70,
                             child: Stack(alignment: Alignment.center, children: [
-                              AnimatedBuilder(
-                                animation: _pulse,
-                                builder: (_, __) => Container(
-                                  width: 66 + 18 * _pulse.value,
-                                  height: 66 + 18 * _pulse.value,
-                                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: gold.withValues(alpha: .5 * (1 - _pulse.value)), width: 1.5)),
+                              Container(
+                                width: 68,
+                                height: 68,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: gold.withValues(alpha: .28), width: 1.5),
                                 ),
                               ),
                               Container(

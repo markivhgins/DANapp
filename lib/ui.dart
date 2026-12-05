@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'fx.dart';
@@ -223,48 +222,23 @@ class _PressableState extends State<Pressable> {
       );
 }
 
-// Gold gradient text with a travelling highlight.
-class GoldText extends StatefulWidget {
+// Gold gradient text (static shader for 60fps scroll performance).
+class GoldText extends StatelessWidget {
   final String text;
   final TextStyle style;
   final bool shimmer;
   const GoldText(this.text, {super.key, required this.style, this.shimmer = true});
-  @override
-  State<GoldText> createState() => _GoldTextState();
-}
-
-class _GoldTextState extends State<GoldText> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 4));
 
   @override
-  void initState() {
-    super.initState();
-    if (widget.shimmer) _c.repeat();
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        builder: (_, __) {
-          final p = _c.value;
-          return ShaderMask(
-            blendMode: BlendMode.srcIn,
-            shaderCallback: (r) => LinearGradient(
-              colors: const [Color(0xFFDDAA40), Color(0xFFF6EC93), Color(0xFFE9CD70), Color(0xFFDDAA40)],
-              stops: const [0, .35, .6, 1],
-              begin: Alignment(-2 + 4 * p, -.3),
-              end: Alignment(-1 + 4 * p, .3),
-              tileMode: TileMode.mirror,
-            ).createShader(r),
-            child: Text(widget.text, style: widget.style.copyWith(color: Colors.white)),
-          );
-        },
+  Widget build(BuildContext context) => ShaderMask(
+        blendMode: BlendMode.srcIn,
+        shaderCallback: (r) => const LinearGradient(
+          colors: [Color(0xFFDDAA40), Color(0xFFF6EC93), Color(0xFFE9CD70), Color(0xFFDDAA40)],
+          stops: [0, .35, .6, 1],
+          begin: Alignment(-1, -.3),
+          end: Alignment(1, .3),
+        ).createShader(r),
+        child: Text(text, style: style.copyWith(color: Colors.white)),
       );
 }
 
@@ -299,65 +273,34 @@ class CountUp extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 // Buttons
 // ─────────────────────────────────────────────────────────────────────────────
-class GoldButton extends StatefulWidget {
+class GoldButton extends StatelessWidget {
   final String text;
   final VoidCallback? onTap;
   final IconData? icon;
   const GoldButton(this.text, {super.key, this.onTap, this.icon});
-  @override
-  State<GoldButton> createState() => _GoldButtonState();
-}
-
-class _GoldButtonState extends State<GoldButton> with SingleTickerProviderStateMixin {
-  late final AnimationController _sheen = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))..repeat();
-
-  @override
-  void dispose() {
-    _sheen.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext c) => Pressable(
-        onTap: widget.onTap,
+        onTap: onTap,
         child: Container(
           height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 18),
-          clipBehavior: Clip.antiAlias,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             gradient: goldGrad,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: goldDeep.withValues(alpha: .35)),
-            boxShadow: [BoxShadow(color: const Color(0xFFB8893A).withValues(alpha: .55), blurRadius: 26, spreadRadius: -10, offset: const Offset(0, 12))],
+            boxShadow: [BoxShadow(color: const Color(0xFFB8893A).withValues(alpha: .45), blurRadius: 20, spreadRadius: -8, offset: const Offset(0, 10))],
           ),
-          child: Stack(alignment: Alignment.center, children: [
-            Positioned.fill(
-              child: AnimatedBuilder(
-                animation: _sheen,
-                builder: (_, __) => FractionallySizedBox(
-                  widthFactor: .3,
-                  alignment: Alignment(-1.8 + 4.0 * _sheen.value, 0),
-                  child: Transform(
-                    transform: Matrix4.skewX(-.4),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(colors: [Colors.white.withValues(alpha: 0), Colors.white.withValues(alpha: .38), Colors.white.withValues(alpha: 0)]),
-                      ),
-                    ),
-                  ),
-                ),
+          child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (icon != null) ...[Icon(icon, color: slate, size: 18), const SizedBox(width: 8)],
+            Flexible(
+              child: Text(
+                text,
+                style: GoogleFonts.inter(color: slate, fontWeight: FontWeight.w700, fontSize: 14),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-            Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-              if (widget.icon != null) ...[Icon(widget.icon, color: slate, size: 18), const SizedBox(width: 8)],
-              Flexible(
-                child: Text(
-                  widget.text,
-                  style: GoogleFonts.inter(color: slate, fontWeight: FontWeight.w700, fontSize: 14),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ]),
           ]),
         ),
       );
@@ -595,20 +538,10 @@ class GoldIcon extends StatelessWidget {
 
 PreferredSizeWidget danAppBar(String title) => AppBar(
       title: Text(title, style: serif(20)),
-      backgroundColor: Colors.transparent,
+      backgroundColor: const Color(0xF21A1E26),
       foregroundColor: Colors.white,
       elevation: 0,
-      flexibleSpace: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-          child: Container(
-            decoration: BoxDecoration(
-              color: ink.withValues(alpha: .55),
-              border: Border(bottom: BorderSide(color: gold.withValues(alpha: .18))),
-            ),
-          ),
-        ),
-      ),
+      shape: Border(bottom: BorderSide(color: gold.withValues(alpha: .18))),
     );
 
 // Every screen is drawn over the luxury radial backdrop with silky scroll physics.

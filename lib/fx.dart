@@ -164,6 +164,7 @@ class PhotoCard extends StatelessWidget {
             Image.asset(
               'assets/img/event/$kind.webp',
               fit: BoxFit.cover,
+              cacheWidth: 900,
               errorBuilder: (_, __, ___) => CustomPaint(painter: _ScenePainter(kind)),
             ),
             const DecoratedBox(
