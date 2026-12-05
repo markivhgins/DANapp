@@ -360,22 +360,25 @@ class _AuthScreenState extends State<AuthScreen> {
                         onTap: loading ? null : _submitPasswordAuth,
                       ),
                     ],
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 2),
                     Center(
                       child: TextButton(
                         onPressed: () => setState(() {
                           signup = !signup;
                           otpSent = false;
                         }),
-                        style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 4), minimumSize: const Size(0, 32)),
+                        style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 2), minimumSize: const Size(0, 28), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                         child: Text(signup ? 'Already a member? Sign in' : 'New here? Create an account', style: const TextStyle(color: gold, fontSize: 13)),
                       ),
                     ),
+                    const SizedBox(height: 4),
                     Center(
-                      child: TextButton(
-                        onPressed: () => showLegalComplianceSheet(context),
-                        style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 22)),
-                        child: const Text('Privacy Policy · Terms & SEBI Disclaimer', style: TextStyle(color: muted, fontSize: 11)),
+                      child: GestureDetector(
+                        onTap: () => showLegalComplianceSheet(context),
+                        child: const Text(
+                          'Privacy Policy · Terms & SEBI Disclaimer',
+                          style: TextStyle(color: muted, fontSize: 11, decoration: TextDecoration.underline, decorationColor: muted),
+                        ),
                       ),
                     ),
                   ],
