@@ -10,23 +10,29 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'operator';
     }
 
-    // User profiles: owners can read/write their own doc; operators can read all
+    // User profiles: owners can read/write/delete their own doc; operators can read all
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isOperator());
-      allow create: if isSignedIn() && request.auth.uid == uid;
+      allow create, delete: if isSignedIn() && (request.auth.uid == uid || isOperator());
       allow update: if isSignedIn() && (request.auth.uid == uid || isOperator());
     }
 
     // Investor accreditation profiles
     match /investors/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isOperator());
-      allow write: if isSignedIn() && (request.auth.uid == uid || isOperator());
+      allow write, delete: if isSignedIn() && (request.auth.uid == uid || isOperator());
     }
 
     // Public/member directory
     match /members/{id} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (request.auth.uid == id || isOperator());
+      allow write, delete: if isSignedIn() && (request.auth.uid == id || isOperator());
+    }
+
+    // UGC moderation reports
+    match /reports/{reportId} {
+      allow create: if isSignedIn();
+      allow read, delete: if isOperator();
     }
 
     // Community posts & announcements

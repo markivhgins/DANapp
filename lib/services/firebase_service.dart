@@ -218,6 +218,57 @@ class FirebaseService {
     }
   }
 
+  /// Submit a UGC moderation report to Firestore (`reports/`).
+  static Future<void> reportContent({
+    required String targetType,
+    required String targetId,
+    required String reason,
+    required String reporterUid,
+  }) async {
+    if (!isReady) return;
+    try {
+      await _db.collection('reports').add({
+        'targetType': targetType,
+        'targetId': targetId,
+        'reason': reason,
+        'reporterUid': reporterUid,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      debugPrint('Firestore reportContent error: $e');
+    }
+  }
+
+  /// Permanently delete the signed-in user's Firestore data and Firebase Auth account.
+  static Future<Map<String, dynamic>> deleteCurrentUser(String uid) async {
+    if (!isReady) {
+      return {'success': true};
+    }
+    try {
+      final user = _auth.currentUser;
+      final effectiveUid = user?.uid ?? uid;
+      if (effectiveUid.isNotEmpty) {
+        await _db.collection('users').doc(effectiveUid).delete();
+        await _db.collection('investors').doc(effectiveUid).delete();
+        await _db.collection('members').doc(effectiveUid).delete();
+      }
+      if (user != null) {
+        await user.delete();
+      }
+      return {'success': true};
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login') {
+        return {
+          'success': false,
+          'error': 'For security, please sign out and sign back in before deleting your account.',
+        };
+      }
+      return {'success': false, 'error': _friendlyAuthError(e)};
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
   static String _friendlyAuthError(FirebaseAuthException e) {
     switch (e.code) {
       case 'email-already-in-use':

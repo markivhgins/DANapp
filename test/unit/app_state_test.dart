@@ -317,5 +317,24 @@ void main() {
       state.signOut();
       expect(state.isVerifiedInvestor, isFalse);
     });
+
+    test('reportPost and blockAuthor hide offending posts and deleteAccount signs out', () async {
+      final state = AppState();
+      state.signIn(Role.investor, 'Tester');
+      final initialCount = state.visible.length;
+      final firstPost = state.visible.first;
+
+      state.reportPost(firstPost, reason: 'Spam');
+      expect(state.visible.any((p) => p.id == firstPost.id), isFalse);
+      expect(state.visible.length, lessThan(initialCount));
+
+      final nextPost = state.visible.first;
+      state.blockAuthor(nextPost.author);
+      expect(state.visible.any((p) => p.author == nextPost.author), isFalse);
+
+      final delRes = await state.deleteAccount();
+      expect(delRes['success'], isTrue);
+      expect(state.role, isNull);
+    });
   });
 }

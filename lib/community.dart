@@ -187,6 +187,38 @@ class PostCard extends StatelessWidget {
                 }
               },
             ),
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert, color: muted, size: 18),
+              color: card,
+              tooltip: 'Moderation options',
+              onSelected: (value) {
+                if (value == 'report') {
+                  app.reportPost(p);
+                  danToast(context, 'Post reported and hidden from your feed.');
+                } else if (value == 'block') {
+                  app.blockAuthor(p.author);
+                  danToast(context, 'Blocked posts from ${p.author}.');
+                }
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: 'report',
+                  child: Row(children: [
+                    Icon(Icons.flag_outlined, color: gold, size: 18),
+                    SizedBox(width: 8),
+                    Text('Report Post', style: TextStyle(color: Colors.white, fontSize: 13)),
+                  ]),
+                ),
+                PopupMenuItem(
+                  value: 'block',
+                  child: Row(children: [
+                    const Icon(Icons.block_outlined, color: Colors.redAccent, size: 18),
+                    const SizedBox(width: 8),
+                    Text('Block ${p.author}', style: const TextStyle(color: Colors.redAccent, fontSize: 13)),
+                  ]),
+                ),
+              ],
+            ),
           ]),
           if (spotlight && r == Role.investor) ...[
             const SizedBox(height: 14),

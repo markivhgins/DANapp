@@ -4,6 +4,7 @@ import 'services/backend_service.dart';
 import 'services/firebase_service.dart';
 import 'state.dart';
 import 'ui.dart';
+import 'website_pages.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -368,6 +369,13 @@ class _AuthScreenState extends State<AuthScreen> {
                         }),
                         style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 4), minimumSize: const Size(0, 32)),
                         child: Text(signup ? 'Already a member? Sign in' : 'New here? Create an account', style: const TextStyle(color: gold, fontSize: 13)),
+                      ),
+                    ),
+                    Center(
+                      child: TextButton(
+                        onPressed: () => showLegalComplianceSheet(context),
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 22)),
+                        child: const Text('Privacy Policy · Terms & SEBI Disclaimer', style: TextStyle(color: muted, fontSize: 11)),
                       ),
                     ),
                   ],

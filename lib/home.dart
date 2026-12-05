@@ -608,8 +608,8 @@ class HomePage extends StatelessWidget {
               ],
               Expanded(
                 child: OutlinedButton.icon(
-                  icon: const Icon(Icons.logout, color: Colors.redAccent, size: 16),
-                  label: const Text('Sign Out', style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+                  icon: const Icon(Icons.logout, color: gold, size: 16),
+                  label: const Text('Sign Out', style: TextStyle(color: gold, fontSize: 12)),
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: line),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -618,6 +618,63 @@ class HomePage extends StatelessWidget {
                   onPressed: () {
                     app.signOut();
                     Navigator.pop(ctx);
+                  },
+                ),
+              ),
+            ]),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.policy_outlined, color: muted, size: 16),
+                  label: const Text('Privacy & Terms', style: TextStyle(color: muted, fontSize: 12)),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: line),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    showLegalComplianceSheet(context);
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 16),
+                  label: const Text('Delete Account', style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: Colors.redAccent.withValues(alpha: .5)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  onPressed: () async {
+                    final confirmed = await showDialog<bool>(
+                      context: ctx,
+                      builder: (dCtx) => AlertDialog(
+                        backgroundColor: card,
+                        title: Text('Delete Account?', style: serif(20)),
+                        content: const Text(
+                          'This permanently deletes your profile, investor registration, and access from Delhi Angel Network. This action cannot be undone.',
+                          style: TextStyle(color: muted, fontSize: 13, height: 1.45),
+                        ),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Cancel', style: TextStyle(color: muted))),
+                          TextButton(onPressed: () => Navigator.pop(dCtx, true), child: const Text('Delete Permanently', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold))),
+                        ],
+                      ),
+                    );
+                    if (confirmed == true) {
+                      final res = await app.deleteAccount();
+                      if (!ctx.mounted) return;
+                      Navigator.pop(ctx);
+                      if (res['success'] == true) {
+                        danToast(context, 'Your account has been permanently deleted.');
+                      } else {
+                        danToast(context, res['error']?.toString() ?? 'Could not delete account.', isSuccess: false);
+                      }
+                    }
                   },
                 ),
               ),

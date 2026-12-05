@@ -1645,3 +1645,76 @@ class _PortfolioPageState extends State<PortfolioPage> {
         ],
       );
 }
+
+void showLegalComplianceSheet(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: card,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.of(ctx).padding.bottom + 24),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: line, borderRadius: BorderRadius.circular(4)))),
+          const SizedBox(height: 14),
+          Row(children: [
+            IconButton(
+              icon: const Icon(Icons.arrow_back, color: gold, size: 22),
+              tooltip: 'Back',
+              onPressed: () => Navigator.pop(ctx),
+            ),
+            Expanded(child: Text('Privacy, Terms & Compliance', style: serif(22))),
+          ]),
+          const SizedBox(height: 12),
+          const Text('1. Privacy Policy & DPDP Act 2023', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 13)),
+          const SizedBox(height: 4),
+          const Text(
+            'Delhi Angel Network (DAN) collects your name, email, phone number, and optional KYC/pitch documents strictly for syndicate onboarding, deal-desk diligence, and session scheduling. Data is stored in Firebase (Google Cloud) and DAN Google Workspace under DPDP Act 2023 safeguards. We never sell user data to third parties.',
+            style: TextStyle(color: muted, fontSize: 12.5, height: 1.45),
+          ),
+          const SizedBox(height: 12),
+          const Text('2. SEBI AIF & Investment Risk Disclaimer', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 13)),
+          const SizedBox(height: 4),
+          const Text(
+            'Early-stage startup investing carries high risk and illiquidity. Content on DAN is intended for accredited/qualified investors and does not constitute public solicitation or guaranteed financial returns.',
+            style: TextStyle(color: muted, fontSize: 12.5, height: 1.45),
+          ),
+          const SizedBox(height: 12),
+          const Text('3. Account Deletion & Moderation', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 13)),
+          const SizedBox(height: 4),
+          const Text(
+            'You can permanently delete your account and associated profile data anytime from Profile → Delete Account, or by emailing contact@delhiangelnetwork.in. Community posts can be reported or authors blocked directly from any post menu.',
+            style: TextStyle(color: muted, fontSize: 12.5, height: 1.45),
+          ),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => BackendService.openUrl('https://delhiangelnetwork.in'),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: gold),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                child: const Text('Visit Website', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 12.5)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => BackendService.launchEmail('contact@delhiangelnetwork.in', subject: 'DAN Privacy / Support Inquiry'),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: line),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                child: const Text('Contact Desk', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12.5)),
+              ),
+            ),
+          ]),
+        ]),
+      ),
+    ),
+  );
+}

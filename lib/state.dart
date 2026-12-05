@@ -437,6 +437,8 @@ class AppState extends ChangeNotifier {
   List<String> bookings = [];
   List<String> watchlist = [];
   List<String> rsvps = [];
+  List<String> blockedAuthors = [];
+  List<String> reportedPostIds = [];
   List<DanNotification> notifications = [];
   List<Post> posts = _seedPosts();
   List<Startup> startups = _seedStartups();
@@ -1010,10 +1012,44 @@ class AppState extends ChangeNotifier {
   }
 
   List<Post> get visible => posts.where((p) {
+        if (reportedPostIds.contains(p.id) || blockedAuthors.contains(p.author)) {
+          return false;
+        }
         if (role == null || role == Role.operator) return true;
         if (p.to == null) return true;
         return p.to == role;
       }).toList();
+
+  void reportPost(Post p, {String reason = 'Inappropriate content'}) {
+    if (!reportedPostIds.contains(p.id)) {
+      reportedPostIds.add(p.id);
+    }
+    FirebaseService.reportContent(
+      targetType: 'post',
+      targetId: p.id,
+      reason: reason,
+      reporterUid: userId,
+    );
+    notifications.insert(0, DanNotification(text: 'Report submitted for "${p.title}". Thank you for keeping DAN safe.'));
+    _save();
+  }
+
+  void blockAuthor(String authorName) {
+    final clean = authorName.trim();
+    if (clean.isNotEmpty && !blockedAuthors.contains(clean)) {
+      blockedAuthors.add(clean);
+      notifications.insert(0, DanNotification(text: 'Blocked posts from $clean.'));
+      _save();
+    }
+  }
+
+  Future<Map<String, dynamic>> deleteAccount() async {
+    final res = await FirebaseService.deleteCurrentUser(userId);
+    if (res['success'] == true) {
+      signOut();
+    }
+    return res;
+  }
 
   List<Startup> get live => startups.where((s) => s.status == 'live').toList();
   List<Startup> get pending => startups.where((s) => s.status != 'live').toList();
