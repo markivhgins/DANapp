@@ -1,4 +1,4 @@
-package `in`.delhiangelnetwork.app
+package com.delhiangelnetwork.app
 
 import io.flutter.embedding.android.FlutterActivity
 
