@@ -54,5 +54,6 @@ firebase_env.json
 *.jks
 *.keystore
 *.pem
+*.base64.txt
 android/key.properties
 dan-upload-key.base64.txt
