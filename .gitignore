@@ -53,5 +53,6 @@ firebase_env.json
 # Android release signing keystores and properties
 *.jks
 *.keystore
+*.pem
 android/key.properties
 dan-upload-key.base64.txt

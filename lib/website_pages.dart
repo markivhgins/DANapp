@@ -1691,13 +1691,13 @@ void showLegalComplianceSheet(BuildContext context) {
           Row(children: [
             Expanded(
               child: OutlinedButton(
-                onPressed: () => BackendService.openUrl('https://delhiangelnetwork.in'),
+                onPressed: () => BackendService.openUrl('https://delhiangelnetwork.in/privacy-policy.html'),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: gold),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
-                child: const Text('Visit Website', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 12.5)),
+                child: const Text('Open Privacy Policy', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 12.5)),
               ),
             ),
             const SizedBox(width: 10),
