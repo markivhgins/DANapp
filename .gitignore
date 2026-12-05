@@ -49,3 +49,9 @@ app.*.map.json
 
 # Local Firebase environment variables (passed via --dart-define-from-file)
 firebase_env.json
+
+# Android release signing keystores and properties
+*.jks
+*.keystore
+android/key.properties
+dan-upload-key.base64.txt
