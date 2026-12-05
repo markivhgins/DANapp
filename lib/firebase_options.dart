@@ -42,7 +42,7 @@ class DefaultFirebaseOptions {
 
   static FirebaseOptions get android => FirebaseOptions(
         apiKey: _firebaseAndroidApiKey.isNotEmpty ? _firebaseAndroidApiKey : _firebaseApiKey,
-        appId: '1:155257618086:android:93e1975ee21e57b6313e67',
+        appId: '1:155257618086:android:fcadea8066a2a1e5313e67',
         messagingSenderId: '155257618086',
         projectId: 'delhi-angel-network',
         storageBucket: 'delhi-angel-network.firebasestorage.app',
