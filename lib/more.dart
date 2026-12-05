@@ -82,7 +82,11 @@ class _DealsPageState extends State<DealsPage> {
             }
 
             final liveDeals = app.live.where((s) {
-              final matchSector = selectedSector == 'All' || s.sector.toLowerCase().contains(selectedSector.toLowerCase());
+              final matchSector = selectedSector == 'All'
+                  ? true
+                  : (selectedSector == 'Watchlisted'
+                      ? app.isWatchlisted(s.id)
+                      : s.sector.toLowerCase().contains(selectedSector.toLowerCase()));
               final matchQuery = query.isEmpty ||
                   s.name.toLowerCase().contains(query.toLowerCase()) ||
                   s.sector.toLowerCase().contains(query.toLowerCase()) ||
@@ -120,7 +124,7 @@ class _DealsPageState extends State<DealsPage> {
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(children: [
-                  for (final sec in const ['All', 'AI & DeepTech', 'HealthTech', 'FinTech', 'CleanTech', 'AgriTech']) ...[
+                  for (final sec in const ['All', 'Watchlisted', 'AI & DeepTech', 'HealthTech', 'FinTech', 'CleanTech', 'AgriTech']) ...[
                     ChoiceChip(
                       label: Text(sec),
                       selected: selectedSector == sec,
@@ -316,6 +320,70 @@ class _DealsPageState extends State<DealsPage> {
                   ]),
                 ),
               ),
+            if (FirebaseService.isReady) ...[
+              const Head('Moderation reports', 'User-flagged posts & comments'),
+              StreamBuilder<List<Map<String, dynamic>>>(
+                stream: FirebaseService.watchCollection('reports', orderByField: 'createdAt'),
+                builder: (_, snap) {
+                  final reports = snap.data ?? [];
+                  if (reports.isEmpty) {
+                    return const Panel(child: Text('No pending moderation reports.', style: TextStyle(color: muted, fontSize: 12.5)));
+                  }
+                  return Column(children: [
+                    for (final rep in reports)
+                      Panel(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            Expanded(
+                              child: Text(
+                                '${(rep['targetType'] ?? 'content').toString().toUpperCase()} · ${rep['reason'] ?? 'Flagged'}',
+                                style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                            ),
+                            Text('ID: ${rep['targetId'] ?? ''}', style: const TextStyle(color: muted, fontSize: 10.5)),
+                          ]),
+                          const SizedBox(height: 10),
+                          Row(children: [
+                            if ((rep['targetType'] ?? '') == 'post') ...[
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: () async {
+                                    final targetId = (rep['targetId'] ?? '').toString();
+                                    final reportId = (rep['id'] ?? '').toString();
+                                    if (targetId.isNotEmpty) app.deletePost(targetId);
+                                    if (reportId.isNotEmpty) await FirebaseService.deleteDoc('reports', reportId);
+                                    if (ctx.mounted) _toast(ctx, 'Reported post removed.');
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    side: const BorderSide(color: Colors.redAccent),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  child: const Text('Remove Post', style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () async {
+                                  final reportId = (rep['id'] ?? '').toString();
+                                  if (reportId.isNotEmpty) await FirebaseService.deleteDoc('reports', reportId);
+                                  if (ctx.mounted) _toast(ctx, 'Report dismissed.');
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(color: line),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                                child: const Text('Dismiss', style: TextStyle(color: Colors.white, fontSize: 12)),
+                              ),
+                            ),
+                          ]),
+                        ]),
+                      ),
+                  ]);
+                },
+              ),
+            ],
           ]);
         },
       );

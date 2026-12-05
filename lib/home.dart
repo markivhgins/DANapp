@@ -623,6 +623,31 @@ class HomePage extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 10),
+            if (app.bookings.isNotEmpty) ...[
+              const Text('MY BOOKED SESSIONS', style: TextStyle(color: gold, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              for (final b in app.bookings)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(10), border: Border.all(color: line)),
+                  child: Row(children: [
+                    const Icon(Icons.event_available_outlined, color: gold, size: 15),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(b, style: const TextStyle(color: Colors.white, fontSize: 12))),
+                    TextButton(
+                      onPressed: () {
+                        app.cancelBooking(b);
+                        Navigator.pop(ctx);
+                        danToast(context, 'Session cancelled.');
+                      },
+                      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 28)),
+                      child: const Text('Cancel', style: TextStyle(color: Colors.redAccent, fontSize: 11.5)),
+                    ),
+                  ]),
+                ),
+              const SizedBox(height: 8),
+            ],
             if (app.blockedAuthors.isNotEmpty) ...[
               const Text('BLOCKED USERS (TAP TO UNBLOCK)', style: TextStyle(color: muted, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.bold)),
               const SizedBox(height: 6),

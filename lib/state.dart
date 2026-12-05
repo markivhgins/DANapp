@@ -975,6 +975,13 @@ class AppState extends ChangeNotifier {
     receiptNo = '';
     paymentId = '';
     planPurchasedAt = null;
+    bookings.clear();
+    watchlist.clear();
+    rsvps.clear();
+    blockedAuthors.clear();
+    reportedPostIds.clear();
+    notifications.clear();
+    prefs.clear();
     _save();
   }
 
@@ -1092,6 +1099,12 @@ class AppState extends ChangeNotifier {
     posts.insert(0, p);
     notifications.insert(0, DanNotification(text: 'New post published: "${p.title}"'));
     if (FirebaseService.isReady) FirebaseService.upsertDoc('posts', p.id, p.toJson());
+    _save();
+  }
+
+  void deletePost(String postId) {
+    posts.removeWhere((p) => p.id == postId);
+    if (FirebaseService.isReady) FirebaseService.deleteDoc('posts', postId);
     _save();
   }
 
