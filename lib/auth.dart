@@ -354,7 +354,32 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      if (!signup)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 5, bottom: 7),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: GestureDetector(
+                              onTap: () async {
+                                final mail = email.text.trim().toLowerCase();
+                                if (mail.isEmpty || !RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(mail)) {
+                                  danToast(context, 'Enter your email above to receive a password reset link.', isSuccess: false);
+                                  return;
+                                }
+                                final res = await FirebaseService.sendPasswordReset(mail);
+                                if (!mounted) return;
+                                if (res['success'] == true) {
+                                  danToast(context, 'Password reset email sent to $mail.');
+                                } else {
+                                  danToast(context, res['error']?.toString() ?? 'Could not send reset email.', isSuccess: false);
+                                }
+                              },
+                              child: const Text('Forgot password?', style: TextStyle(color: gold, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                            ),
+                          ),
+                        )
+                      else
+                        const SizedBox(height: 14),
                       GoldButton(
                         loading ? 'Please wait...' : (signup ? 'Create account' : 'Sign in'),
                         onTap: loading ? null : _submitPasswordAuth,

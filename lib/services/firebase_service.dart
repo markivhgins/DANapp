@@ -163,6 +163,20 @@ class FirebaseService {
     }
   }
 
+  static Future<Map<String, dynamic>> sendPasswordReset(String email) async {
+    if (!isReady) {
+      return {'success': false, 'error': 'Firebase not initialized.'};
+    }
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim().toLowerCase());
+      return {'success': true};
+    } on FirebaseAuthException catch (e) {
+      return {'success': false, 'error': _friendlyAuthError(e)};
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
   // ── Real-time Firestore Streams ───────────────────────────────────────────
 
   static Stream<List<Map<String, dynamic>>> watchCollection(

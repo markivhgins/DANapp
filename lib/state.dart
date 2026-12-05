@@ -849,6 +849,8 @@ class AppState extends ChangeNotifier {
           bookings = List<String>.from(profile['bookings'] ?? []);
           watchlist = List<String>.from(profile['watchlist'] ?? []);
           rsvps = List<String>.from(profile['rsvps'] ?? []);
+          blockedAuthors = List<String>.from(profile['blockedAuthors'] ?? []);
+          reportedPostIds = List<String>.from(profile['reportedPostIds'] ?? []);
           final rawNotes = profile['notes'] as List? ?? [];
           notifications = [for (final n in rawNotes) DanNotification.fromJson(n)];
         }
@@ -1031,6 +1033,7 @@ class AppState extends ChangeNotifier {
       reporterUid: userId,
     );
     notifications.insert(0, DanNotification(text: 'Report submitted for "${p.title}". Thank you for keeping DAN safe.'));
+    _syncUserLists();
     _save();
   }
 
@@ -1039,6 +1042,7 @@ class AppState extends ChangeNotifier {
     if (clean.isNotEmpty && !blockedAuthors.contains(clean)) {
       blockedAuthors.add(clean);
       notifications.insert(0, DanNotification(text: 'Blocked posts from $clean.'));
+      _syncUserLists();
       _save();
     }
   }
@@ -1089,6 +1093,8 @@ class AppState extends ChangeNotifier {
         'bookings': bookings,
         'watchlist': watchlist,
         'rsvps': rsvps,
+        'blockedAuthors': blockedAuthors,
+        'reportedPostIds': reportedPostIds,
         'notes': notifications.map((n) => n.toJson()).toList(),
       });
     }
