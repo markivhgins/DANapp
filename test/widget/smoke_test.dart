@@ -310,7 +310,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('Demo account pill signs in immediately without backend error', (tester) async {
+  testWidgets('AuthScreen displays Google Sign-In and no sample demo pills', (tester) async {
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -322,15 +322,9 @@ void main() {
     await tester.pumpWidget(const DanApp());
     await tester.pump(const Duration(milliseconds: 200));
 
-    // Tap the Investor demo pill (first 'Investor' chip is the mini demo pill, second is role card)
-    await tester.tap(find.text('Investor').first);
-    await tester.pump(const Duration(milliseconds: 100));
-
-    await tester.tap(find.text('Sign in'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(find.text('Welcome, Rajesh Mittal. Browse vetted founder spotlights and tell the desk who you want to meet.'), findsOneWidget);
+    expect(find.text('Google'), findsOneWidget);
+    expect(find.text('Investor'), findsOneWidget); // Only the role card, no mini demo pill
+    expect(find.text('Founder'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
   });
 }

@@ -32,10 +32,6 @@ class _AuthScreenState extends State<AuthScreen> {
 
   static const _operatorEmails = {'operator@delhiangelnetwork.in', 'raushan@delhiangelnetwork.in'};
   static const _operatorSecret = 'DAN@Operator2026';
-  static const _demoAccounts = <String, ({Role role, String name, String phone})>{
-    'rajesh.mittal@example.com': (role: Role.investor, name: 'Rajesh Mittal', phone: '+91 98111 22334'),
-    'aarav@aerotech.ai': (role: Role.founder, name: 'Aarav Mehta', phone: '+91 98765 43210'),
-  };
 
   InputDecoration deco(String h, IconData i, {Widget? suffix}) => InputDecoration(
         hintText: h,
@@ -66,8 +62,6 @@ class _AuthScreenState extends State<AuthScreen> {
     if (signup) {
       return name.text.trim().isNotEmpty ? name.text.trim() : role.label;
     }
-    if (mail.contains('rajesh')) return 'Rajesh Mittal';
-    if (mail.contains('aarav')) return 'Aarav Mehta';
     if (mail.contains('raushan') || mail.contains('operator')) return 'Raushan Kumar';
     return mail.split('@').first;
   }
@@ -92,18 +86,6 @@ class _AuthScreenState extends State<AuthScreen> {
         'Raushan Kumar',
         email: mail,
         phone: '+919220820207',
-      );
-      return;
-    }
-
-    // Allow instant sign-in for built-in demo / dummy accounts (@example.com, aarav@aerotech.ai)
-    if (!signup && (_demoAccounts.containsKey(mail) || mail.endsWith('@example.com'))) {
-      final demo = _demoAccounts[mail];
-      app.signIn(
-        demo?.role ?? role,
-        demo?.name ?? _resolveName(mail),
-        email: mail,
-        phone: demo?.phone ?? (phone.text.trim().isNotEmpty ? phone.text.trim() : null),
       );
       return;
     }
@@ -356,15 +338,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     Text('Backing high-velocity founders.', style: serif(24)),
                     Text('Mobilizing smart capital.', style: serif(24, c: gold)),
                     const SizedBox(height: 12),
-                    Row(children: [
-                      const Text('I AM JOINING AS', style: TextStyle(color: gold, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w700)),
-                      const Spacer(),
-                      if (!signup) ...[
-                        _miniDemoPill('Investor', Role.investor, 'rajesh.mittal@example.com', 'Rajesh Mittal'),
-                        const SizedBox(width: 6),
-                        _miniDemoPill('Founder', Role.founder, 'aarav@aerotech.ai', 'Aarav Mehta'),
-                      ],
-                    ]),
+                    const Text('I AM JOINING AS', style: TextStyle(color: gold, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 8),
                     Row(children: [
                       Expanded(child: _compactRoleCard(Role.investor, 'Investor', Icons.trending_up)),
@@ -565,26 +539,6 @@ class _AuthScreenState extends State<AuthScreen> {
             border: Border.all(color: active ? gold : line),
           ),
           child: Text(label, style: TextStyle(color: active ? ink : Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-        ),
-      );
-
-  Widget _miniDemoPill(String label, Role r, String userEmail, String defaultName) => GestureDetector(
-        onTap: () {
-          setState(() {
-            role = r;
-            email.text = userEmail;
-            pass.text = 'password123';
-            name.text = defaultName;
-          });
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: card,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: gold.withValues(alpha: .4)),
-          ),
-          child: Text(label, style: const TextStyle(color: gold, fontSize: 10.5, fontWeight: FontWeight.w600)),
         ),
       );
 }
