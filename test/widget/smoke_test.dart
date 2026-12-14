@@ -325,6 +325,17 @@ void main() {
     expect(find.text('Google'), findsOneWidget);
     expect(find.text('Investor'), findsOneWidget); // Only the role card, no mini demo pill
     expect(find.text('Founder'), findsOneWidget);
+    expect(find.text('SMS OTP'), findsOneWidget);
+
+    await tester.tap(find.text('SMS OTP'));
+    await tester.pump();
+    expect(find.text('10-digit Mobile Number (+91)'), findsOneWidget);
+    expect(find.text('Send SMS OTP'), findsOneWidget);
+
+    // Verify 10-digit numeric cap
+    await tester.enterText(find.byType(TextField).first, '98765432101234');
+    await tester.pump();
+    expect(find.text('9876543210'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
   });
 }

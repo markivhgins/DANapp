@@ -423,6 +423,27 @@ class BackendService {
     });
   }
 
+  /// 10b. Fast2SMS Mobile OTP Service ("action": "send_sms_otp" / "verify_sms_otp")
+  static Future<Map<String, dynamic>> sendSmsOtp({
+    required String phone,
+  }) async {
+    return _sendRequest({
+      'action': 'send_sms_otp',
+      'phone': phone.trim(),
+    });
+  }
+
+  static Future<Map<String, dynamic>> verifySmsOtp({
+    required String phone,
+    required String otp,
+  }) async {
+    return _sendRequest({
+      'action': 'verify_sms_otp',
+      'phone': phone.trim(),
+      'otp': otp.trim(),
+    });
+  }
+
   /// 11. App Authentication ("action": "signup" / "login")
   static Future<Map<String, dynamic>> signupUser({
     required String fullName,

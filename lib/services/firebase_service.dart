@@ -222,6 +222,80 @@ class FirebaseService {
     }
   }
 
+  static Future<Map<String, dynamic>> findOrCreatePhoneUser({
+    required String phone10,
+    String defaultRole = 'investor',
+    Map<String, dynamic>? backendUser,
+  }) async {
+    final fallbackUid = 'phone_$phone10';
+    final fallbackProfile = <String, dynamic>{
+      'uid': fallbackUid,
+      'fullName': (backendUser?['fullName'] ?? '').toString().trim().isNotEmpty
+          ? backendUser!['fullName'].toString().trim()
+          : 'DAN Member',
+      'email': (backendUser?['email'] ?? '').toString().trim(),
+      'phone': '+91 $phone10',
+      'role': (backendUser?['role'] ?? defaultRole).toString().trim(),
+      'activePlan': (backendUser?['activePlan'] ?? '').toString(),
+      'membershipId': (backendUser?['membershipId'] ?? '').toString(),
+    };
+    if (!isReady) {
+      return {'success': true, 'uid': fallbackUid, 'profile': fallbackProfile};
+    }
+    try {
+      // Ensure anonymous Firebase session if enabled (optional, non-fatal).
+      if (_auth.currentUser == null) {
+        try {
+          await _auth.signInAnonymously();
+        } catch (_) {}
+      }
+
+      final candidates = <String>{
+        phone10,
+        '+91$phone10',
+        '+91 $phone10',
+      };
+      for (final candidate in candidates) {
+        final q = await _db
+            .collection('users')
+            .where('phone', isEqualTo: candidate)
+            .limit(1)
+            .get();
+        if (q.docs.isNotEmpty) {
+          final doc = q.docs.first;
+          final data = doc.data();
+          return {'success': true, 'uid': doc.id, 'profile': data};
+        }
+      }
+
+      final uid = _auth.currentUser?.uid ?? fallbackUid;
+      final existing = await fetchUserProfile(uid);
+      if (existing != null && (existing['role'] ?? '').toString().isNotEmpty) {
+        return {'success': true, 'uid': uid, 'profile': existing};
+      }
+
+      final profile = <String, dynamic>{
+        ...fallbackProfile,
+        'uid': uid,
+        'investorFormCompleted': false,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+      await _db.collection('users').doc(uid).set(profile, SetOptions(merge: true));
+      await _db.collection('members').doc(uid).set({
+        'id': uid,
+        'fullName': profile['fullName'],
+        'email': profile['email'],
+        'phone': profile['phone'],
+        'role': profile['role'],
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      return {'success': true, 'uid': uid, 'profile': profile};
+    } catch (e) {
+      debugPrint('Firestore findOrCreatePhoneUser error: $e');
+      return {'success': true, 'uid': fallbackUid, 'profile': fallbackProfile};
+    }
+  }
+
   static Future<void> updateUserProfile(String uid, Map<String, dynamic> data) async {
     if (!isReady || uid.isEmpty) return;
     try {

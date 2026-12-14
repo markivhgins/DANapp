@@ -8,6 +8,8 @@ import 'state.dart';
 import 'ui.dart';
 import 'website_pages.dart';
 
+enum _AuthMode { password, emailOtp, smsOtp }
+
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
   @override
@@ -17,7 +19,7 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   Role role = Role.investor;
   bool signup = false;
-  bool useOtp = false;
+  _AuthMode authMode = _AuthMode.password;
   bool otpSent = false;
   bool loading = false;
   bool obscurePass = true;
@@ -241,6 +243,89 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _sendSmsOtp() async {
+    final digits = phone.text.trim();
+    if (!RegExp(r'^[6-9]\d{9}$').hasMatch(digits)) {
+      danToast(context, 'Please enter a valid 10-digit Indian mobile number.', isSuccess: false);
+      return;
+    }
+    if (_otpCooldown > 0) {
+      danToast(context, 'Please wait ${_otpCooldown}s before requesting another OTP.', isSuccess: false);
+      return;
+    }
+    if (_otpAttempts >= 5) {
+      danToast(context, 'Maximum OTP requests reached for this session. Try again later.', isSuccess: false);
+      return;
+    }
+    setState(() => loading = true);
+    final res = await BackendService.sendSmsOtp(phone: digits);
+    if (!mounted) return;
+    final actuallySent = res['success'] == true && res['otpSent'] == true;
+    setState(() {
+      loading = false;
+      if (actuallySent) {
+        otpSent = true;
+        _otpAttempts++;
+      }
+    });
+    if (actuallySent) {
+      _startOtpCooldown();
+      danToast(context, 'SMS OTP sent to +91 $digits.');
+    } else {
+      danToast(context, res['error']?.toString() ?? 'Failed to send SMS OTP.', isSuccess: false);
+    }
+  }
+
+  Future<void> _verifyAndSignInWithSmsOtp() async {
+    final digits = phone.text.trim();
+    final code = otpCtrl.text.trim();
+    if (!RegExp(r'^[6-9]\d{9}$').hasMatch(digits)) {
+      danToast(context, 'Please enter a valid 10-digit Indian mobile number.', isSuccess: false);
+      return;
+    }
+    if (code.length < 6) {
+      danToast(context, 'Please enter the 6-digit SMS OTP.', isSuccess: false);
+      return;
+    }
+    setState(() => loading = true);
+    final res = await BackendService.verifySmsOtp(phone: digits, otp: code);
+    if (!mounted) return;
+    if (res['success'] == true && (res['verified'] == true || res['verified'] == null)) {
+      final backendUser = res['user'] is Map ? Map<String, dynamic>.from(res['user'] as Map) : null;
+      final fbRes = await FirebaseService.findOrCreatePhoneUser(
+        phone10: digits,
+        defaultRole: role.name,
+        backendUser: backendUser,
+      );
+      if (!mounted) return;
+      setState(() => loading = false);
+      final profile = fbRes['profile'] as Map<String, dynamic>? ?? {};
+      final serverRoleStr = (profile['role'] ?? role.name).toString().toLowerCase();
+      final resolvedRole = serverRoleStr == 'operator'
+          ? Role.operator
+          : (serverRoleStr == 'founder' ? Role.founder : Role.investor);
+      app.signIn(
+        resolvedRole,
+        (profile['fullName'] ?? (name.text.trim().isNotEmpty ? name.text.trim() : 'DAN Member')).toString(),
+        signup: signup,
+        id: fbRes['uid']?.toString(),
+        email: (profile['email'] ?? '').toString(),
+        phone: '+91 $digits',
+      );
+      if (profile['isVerifiedInvestor'] == true) {
+        app.isVerifiedInvestor = true;
+      }
+      final activePlan = (profile['activePlan'] ?? '').toString();
+      final memId = (profile['membershipId'] ?? '').toString();
+      if (activePlan.isNotEmpty && memId.isNotEmpty) {
+        app.activateMembershipPlan(plan: activePlan, membershipId: memId);
+      }
+    } else {
+      setState(() => loading = false);
+      danToast(context, res['error']?.toString() ?? 'Invalid or expired SMS OTP.', isSuccess: false);
+    }
+  }
+
   Future<void> _signInWithGoogle() async {
     setState(() => loading = true);
     final res = await FirebaseService.signInWithGoogle(defaultRole: role.name);
@@ -348,15 +433,37 @@ class _AuthScreenState extends State<AuthScreen> {
                     const SizedBox(height: 12),
                     Row(children: [
                       Expanded(
-                        child: _modeTab('Password', !useOtp, () => setState(() => useOtp = false)),
+                        child: _modeTab('Password', authMode == _AuthMode.password, () {
+                          setState(() {
+                            authMode = _AuthMode.password;
+                            otpSent = false;
+                            otpCtrl.clear();
+                          });
+                        }),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       Expanded(
-                        child: _modeTab('Google Email OTP', useOtp, () => setState(() => useOtp = true)),
+                        child: _modeTab('Email OTP', authMode == _AuthMode.emailOtp, () {
+                          setState(() {
+                            authMode = _AuthMode.emailOtp;
+                            otpSent = false;
+                            otpCtrl.clear();
+                          });
+                        }),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: _modeTab('SMS OTP', authMode == _AuthMode.smsOtp, () {
+                          setState(() {
+                            authMode = _AuthMode.smsOtp;
+                            otpSent = false;
+                            otpCtrl.clear();
+                          });
+                        }),
                       ),
                     ]),
                     const SizedBox(height: 12),
-                    if (signup) ...[
+                    if (signup && authMode != _AuthMode.smsOtp) ...[
                       Row(children: [
                         Expanded(child: TextField(controller: name, decoration: deco('Full name', Icons.person_outline))),
                         const SizedBox(width: 8),
@@ -374,41 +481,94 @@ class _AuthScreenState extends State<AuthScreen> {
                       ]),
                       const SizedBox(height: 10),
                     ],
-                    TextField(controller: email, decoration: deco('Email', Icons.mail_outline), keyboardType: TextInputType.emailAddress),
-                    const SizedBox(height: 10),
-                    if (useOtp) ...[
+                    if (authMode == _AuthMode.smsOtp) ...[
+                      if (signup) ...[
+                        TextField(controller: name, decoration: deco('Full name', Icons.person_outline)),
+                        const SizedBox(height: 10),
+                      ],
+                      TextField(
+                        controller: phone,
+                        keyboardType: TextInputType.phone,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(10),
+                        ],
+                        decoration: deco('10-digit Mobile Number (+91)', Icons.sms_outlined),
+                      ),
+                      const SizedBox(height: 10),
                       if (!otpSent)
                         GoldButton(
-                          loading ? 'Sending OTP...' : 'Send Google OTP',
-                          icon: Icons.mark_email_read_outlined,
-                          onTap: loading ? null : _sendGoogleOtp,
+                          loading ? 'Sending SMS OTP...' : 'Send SMS OTP',
+                          icon: Icons.sms_outlined,
+                          onTap: loading ? null : _sendSmsOtp,
                         )
                       else ...[
                         TextField(
                           controller: otpCtrl,
                           keyboardType: TextInputType.number,
-                          maxLength: 6,
-                          decoration: deco('Enter 6-digit OTP', Icons.pin_outlined).copyWith(counterText: ''),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(6),
+                          ],
+                          decoration: deco('Enter 6-digit SMS OTP', Icons.pin_outlined),
                         ),
                         const SizedBox(height: 10),
                         GoldButton(
-                          loading ? 'Verifying...' : 'Verify OTP & Sign in',
+                          loading ? 'Verifying...' : 'Verify SMS OTP & Sign in',
                           icon: Icons.verified_user_outlined,
-                          onTap: loading ? null : _verifyAndSignInWithOtp,
+                          onTap: loading ? null : _verifyAndSignInWithSmsOtp,
                         ),
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed: (loading || _otpCooldown > 0) ? null : _sendGoogleOtp,
+                            onPressed: (loading || _otpCooldown > 0) ? null : _sendSmsOtp,
                             style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 28)),
                             child: Text(
-                              _otpCooldown > 0 ? 'Resend in ${_otpCooldown}s' : 'Resend OTP',
+                              _otpCooldown > 0 ? 'Resend in ${_otpCooldown}s' : 'Resend SMS OTP',
                               style: TextStyle(color: _otpCooldown > 0 ? muted : gold, fontSize: 12),
                             ),
                           ),
                         ),
                       ],
                     ] else ...[
+                      TextField(controller: email, decoration: deco('Email', Icons.mail_outline), keyboardType: TextInputType.emailAddress),
+                      const SizedBox(height: 10),
+                      if (authMode == _AuthMode.emailOtp) ...[
+                        if (!otpSent)
+                          GoldButton(
+                            loading ? 'Sending OTP...' : 'Send Google OTP',
+                            icon: Icons.mark_email_read_outlined,
+                            onTap: loading ? null : _sendGoogleOtp,
+                          )
+                        else ...[
+                          TextField(
+                            controller: otpCtrl,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(6),
+                            ],
+                            decoration: deco('Enter 6-digit OTP', Icons.pin_outlined),
+                          ),
+                          const SizedBox(height: 10),
+                          GoldButton(
+                            loading ? 'Verifying...' : 'Verify OTP & Sign in',
+                            icon: Icons.verified_user_outlined,
+                            onTap: loading ? null : _verifyAndSignInWithOtp,
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: (loading || _otpCooldown > 0) ? null : _sendGoogleOtp,
+                              style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 28)),
+                              child: Text(
+                                _otpCooldown > 0 ? 'Resend in ${_otpCooldown}s' : 'Resend OTP',
+                                style: TextStyle(color: _otpCooldown > 0 ? muted : gold, fontSize: 12),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ] else ...[
                       TextField(
                         controller: pass,
                         obscureText: obscurePass,
@@ -474,6 +634,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                         ),
                       ]),
+                      ],
                     ],
                     const SizedBox(height: 2),
                     Center(
