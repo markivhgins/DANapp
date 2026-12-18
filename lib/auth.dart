@@ -441,21 +441,11 @@ class _AuthScreenState extends State<AuthScreen> {
                           });
                         }),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: _modeTab('Email OTP', authMode == _AuthMode.emailOtp, () {
                           setState(() {
                             authMode = _AuthMode.emailOtp;
-                            otpSent = false;
-                            otpCtrl.clear();
-                          });
-                        }),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: _modeTab('SMS OTP', authMode == _AuthMode.smsOtp, () {
-                          setState(() {
-                            authMode = _AuthMode.smsOtp;
                             otpSent = false;
                             otpCtrl.clear();
                           });
